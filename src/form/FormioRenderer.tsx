@@ -13,7 +13,6 @@ import {
   type Ref,
 } from 'react';
 import {
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -245,9 +244,9 @@ function FormioRendererImpl(props: FormioRendererProps, ref: Ref<FormioRendererH
         return paths;
       },
       (path) => {
-        // Android scrolls a newly focused input into view by itself. iOS does not, and Next can
-        // hand the focus to a field that is still underneath the keyboard.
-        if (Platform.OS !== 'ios') return;
+        // Next can hand the focus to a field that is still underneath the keyboard. Neither
+        // platform can be relied on to reveal it: iOS never does, and Android only does when the
+        // host window resizes for the keyboard — which an edge-to-edge app does not.
         const registration = fields.current.get(path);
         if (registration) scrollToRegistrationRef.current(registration);
       }
