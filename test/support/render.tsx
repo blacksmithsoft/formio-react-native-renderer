@@ -35,6 +35,12 @@ export interface ScrollCall {
 export const scrollCalls: ScrollCall[] = [];
 
 /**
+ * Every `focus()` and `blur()` a `TextInput` ref has been asked for, in order, named by the
+ * input's placeholder. Shared for the same reason {@link scrollCalls} is.
+ */
+export const focusCalls: { action: 'focus' | 'blur'; placeholder: unknown }[] = [];
+
+/**
  * Stand-ins for the native handles a `ref` on a host component would give.
  *
  * Two are modelled, both because a scroll depends on them. `measureLayout` on a `View` is what
@@ -45,6 +51,13 @@ export const scrollCalls: ScrollCall[] = [];
 function nodeMock(element: ReactElement & { type: unknown }): unknown {
   if (element.type === 'ScrollView') {
     return { scrollTo: (options: ScrollCall) => scrollCalls.push(options) };
+  }
+  if (element.type === 'TextInput') {
+    const placeholder = (element.props as { placeholder?: unknown }).placeholder;
+    return {
+      focus: () => focusCalls.push({ action: 'focus', placeholder }),
+      blur: () => focusCalls.push({ action: 'blur', placeholder }),
+    };
   }
   if (element.type !== 'View') return null;
   const y = (nodeMock.next += 100);
@@ -60,6 +73,7 @@ export function render(element: ReactElement): ReactTestRenderer {
   let renderer: ReactTestRenderer | undefined;
   nodeMock.next = 0;
   scrollCalls.length = 0;
+  focusCalls.length = 0;
   act(() => {
     renderer = TestRenderer.create(element, { createNodeMock: nodeMock });
   });

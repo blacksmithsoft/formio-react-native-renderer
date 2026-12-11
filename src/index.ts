@@ -52,6 +52,7 @@ export { FormioRenderer, SubmitBar } from './form/FormioRenderer';
 export { COMPONENT_REGISTRY, describeCoverage, lookupControl, resolveOverride } from './form/registry';
 export { FormioRenderProvider, useFormioContainerWidth, useFormioRender } from './form/context';
 export { useFormioLayout } from './form/layoutMode';
+export { useFormioKeyboardField } from './form/keyboardChain';
 export { FormioWindowedRows } from './form/windowedRowList';
 export { TextControl } from './form/controls/TextControl';
 

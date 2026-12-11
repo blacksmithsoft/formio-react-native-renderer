@@ -9,6 +9,7 @@ import { Mark } from '../render/controls/Mark';
 import { useFormioTheme } from '../theme/FormioThemeProvider';
 import { useFormioRender } from './context';
 import { useFormStyles } from './formStyles';
+import { useFormioKeyboardField } from './keyboardChain';
 import { useFormioLayout } from './layoutMode';
 import { isCrowdedHtmlTable, planPhoneHtmlTable, type PhoneHtmlField } from './phoneHtmlTable';
 
@@ -325,14 +326,19 @@ function HtmlFieldView({ block }: { block: HtmlBlock }) {
   const { colors } = useFormioTheme();
   const { form, readOnly } = useFormioRender();
   const path = block.bindPath;
+  const disabled = readOnly || form.readOnly;
+  const keyboard = useFormioKeyboardField(path ?? '', {
+    disabled: disabled || !path,
+    multiline: block.fieldType === 'textarea',
+  });
   if (!path) return null;
 
   const stored = form.getValue(path);
   const value = stored === undefined || stored === null ? '' : String(stored);
-  const disabled = readOnly || form.readOnly;
 
   return (
     <TextInput
+      {...keyboard}
       style={[
         styles.input,
         styles.htmlFieldInput,

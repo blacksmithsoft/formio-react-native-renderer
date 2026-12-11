@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import type { FormioControlProps } from '../context';
 import { useFormStyles } from '../formStyles';
+import { useFormioKeyboardField } from '../keyboardChain';
 import { useFormioTheme } from '../../theme/FormioThemeProvider';
 
 /**
@@ -57,6 +58,7 @@ function useDraft(value: unknown, numeric: boolean) {
 
 export function TextControl({
   component,
+  path,
   value,
   onChange,
   onBlur,
@@ -71,6 +73,7 @@ export function TextControl({
   const numeric = base === 'number' || base === 'currency';
   const { text, setDraft, parse } = useDraft(value, numeric);
   const disabled = readOnly || field.disabled;
+  const keyboard = useFormioKeyboardField(path, { disabled, multiline: field.multiline });
 
   const prefix = base === 'currency' ? field.currency || field.prefix : field.prefix;
   const invalid = errors.length > 0;
@@ -85,6 +88,7 @@ export function TextControl({
 
   const input = (
     <TextInput
+      {...keyboard}
       style={prefix || field.suffix ? styles.affixInput : inputStyle}
       value={text}
       editable={!disabled}

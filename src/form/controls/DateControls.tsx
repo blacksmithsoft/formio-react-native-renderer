@@ -8,6 +8,7 @@ import { useFormioTheme } from '../../theme/FormioThemeProvider';
 import type { FormioIcons } from '../../theme/FormioTheme';
 import { useFormioRender, type FormioControlProps } from '../context';
 import { useFormStyles } from '../formStyles';
+import { useFormioKeyboardField } from '../keyboardChain';
 
 /**
  * `datetime`, `time` and `day` — docs/COMPONENTS.md.
@@ -23,6 +24,7 @@ const ICON: Record<string, keyof FormioIcons> = { datetime: 'calendar', time: 'c
 
 export function DateTimeControl({
   component,
+  path,
   value,
   onChange,
   onBlur,
@@ -39,6 +41,8 @@ export function DateTimeControl({
   const disabled = readOnly || field.disabled;
   const stored = typeof value === 'string' ? value : '';
   const Icon = icons[ICON[base] ?? 'calendar'];
+  // The typed fallback only exists while it is being typed into, so that is when it joins.
+  const keyboard = useFormioKeyboardField(path, { disabled: disabled || !typing });
 
   const open = useCallback(() => {
     if (disabled) return;
@@ -61,6 +65,7 @@ export function DateTimeControl({
   if (typing && !disabled) {
     return (
       <TextInput
+        {...keyboard}
         style={[styles.input, errors.length > 0 && styles.inputInvalid]}
         value={draft ?? stored}
         autoFocus
@@ -105,9 +110,8 @@ export function DateTimeControl({
  * changes only which box is drawn first, never how the string is read or written. Getting that
  * backwards silently swaps two of the three numbers, and the result still looks like a date.
  */
-export function DayControl({ component, value, onChange, onBlur, readOnly }: FormioControlProps) {
+export function DayControl({ component, path, value, onChange, onBlur, readOnly }: FormioControlProps) {
   const styles = useFormStyles();
-  const { colors } = useFormioTheme();
   const { field } = component;
   const config = field.day;
   const disabled = readOnly || field.disabled;
@@ -136,22 +140,62 @@ export function DayControl({ component, value, onChange, onBlur, readOnly }: For
 
   return (
     <View style={styles.dayRow}>
-      {cells.map((cell) => (
+      {cells.map((cell, index) => (
         <View key={cell.key} style={styles.dayCell}>
           {!config?.hideInputLabels && <Text style={styles.subLabel}>{cell.label}</Text>}
-          <TextInput
-            style={[styles.input, disabled && styles.inputDisabled]}
-            value={cell.text}
-            editable={!disabled}
-            keyboardType="number-pad"
-            maxLength={cell.length}
-            placeholder={cell.label}
-            placeholderTextColor={colors.text.placeholder}
+          <DayCellInput
+            path={path}
+            // Drawn order, so Next walks the boxes left to right whichever comes first.
+            slot={index}
+            label={cell.label}
+            text={cell.text}
+            length={cell.length}
+            disabled={disabled}
             onChangeText={(text) => write({ [cell.key]: text.replace(/\D/g, '') })}
             onBlur={onBlur}
           />
         </View>
       ))}
     </View>
+  );
+}
+
+/** One box of a `day`. Its own component because each box is its own stop for the Next key. */
+function DayCellInput({
+  path,
+  slot,
+  label,
+  text,
+  length,
+  disabled,
+  onChangeText,
+  onBlur,
+}: {
+  path: string;
+  slot: number;
+  label: string;
+  text: string;
+  length: number;
+  disabled: boolean;
+  onChangeText: (text: string) => void;
+  onBlur: () => void;
+}) {
+  const styles = useFormStyles();
+  const { colors } = useFormioTheme();
+  const keyboard = useFormioKeyboardField(path, { slot, disabled });
+
+  return (
+    <TextInput
+      {...keyboard}
+      style={[styles.input, disabled && styles.inputDisabled]}
+      value={text}
+      editable={!disabled}
+      keyboardType="number-pad"
+      maxLength={length}
+      placeholder={label}
+      placeholderTextColor={colors.text.placeholder}
+      onChangeText={onChangeText}
+      onBlur={onBlur}
+    />
   );
 }

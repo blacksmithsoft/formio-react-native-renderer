@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import type { FormioControlProps } from '../context';
 import { useFormStyles } from '../formStyles';
+import { useFormioKeyboardField, type FormioKeyboardFieldProps } from '../keyboardChain';
 import { useFormioTheme } from '../../theme/FormioThemeProvider';
 
 /**
@@ -55,7 +56,7 @@ function parseCoord(text: string): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-export function LocationControl({ value, onChange, onBlur, errors, readOnly, component }: FormioControlProps) {
+export function LocationControl({ path, value, onChange, onBlur, errors, readOnly, component }: FormioControlProps) {
   const styles = useFormStyles();
   const { colors } = useFormioTheme();
   const location = asLocation(value);
@@ -63,6 +64,10 @@ export function LocationControl({ value, onChange, onBlur, errors, readOnly, com
   const [lngDraft, setLngDraft] = useState<string | null>(null);
   const disabled = readOnly || component.field.disabled;
   const invalid = errors.length > 0;
+  // Three inputs behind one path: place, then latitude, then longitude.
+  const addressKeyboard = useFormioKeyboardField(path, { slot: 0, disabled });
+  const latKeyboard = useFormioKeyboardField(path, { slot: 1, disabled });
+  const lngKeyboard = useFormioKeyboardField(path, { slot: 2, disabled });
 
   const commit = (next: LocationValue): void => {
     onChange(
@@ -74,6 +79,7 @@ export function LocationControl({ value, onChange, onBlur, errors, readOnly, com
 
   const coordInput = (
     label: string,
+    keyboard: FormioKeyboardFieldProps,
     text: string,
     setDraft: (value: string | null) => void,
     apply: (parsed: number | undefined) => void
@@ -81,6 +87,7 @@ export function LocationControl({ value, onChange, onBlur, errors, readOnly, com
     <View style={styles.leftControl}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        {...keyboard}
         style={[
           styles.input,
           styles.controlSpacing,
@@ -103,6 +110,7 @@ export function LocationControl({ value, onChange, onBlur, errors, readOnly, com
   return (
     <View>
       <TextInput
+        {...addressKeyboard}
         style={[styles.input, invalid && styles.inputInvalid, disabled && styles.inputDisabled]}
         value={location.address}
         editable={!disabled}
@@ -112,10 +120,10 @@ export function LocationControl({ value, onChange, onBlur, errors, readOnly, com
         onBlur={onBlur}
       />
       <View style={[styles.leftLabelRow, styles.controlSpacing]}>
-        {coordInput('Latitude', latDraft ?? (location.lat === undefined ? '' : String(location.lat)), setLatDraft, (lat) =>
+        {coordInput('Latitude', latKeyboard, latDraft ?? (location.lat === undefined ? '' : String(location.lat)), setLatDraft, (lat) =>
           commit({ ...location, lat })
         )}
-        {coordInput('Longitude', lngDraft ?? (location.lng === undefined ? '' : String(location.lng)), setLngDraft, (lng) =>
+        {coordInput('Longitude', lngKeyboard, lngDraft ?? (location.lng === undefined ? '' : String(location.lng)), setLngDraft, (lng) =>
           commit({ ...location, lng })
         )}
       </View>

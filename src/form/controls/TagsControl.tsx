@@ -6,6 +6,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useFormioTheme } from '../../theme/FormioThemeProvider';
 import type { FormioControlProps } from '../context';
 import { useFormStyles } from '../formStyles';
+import { useFormioKeyboardField } from '../keyboardChain';
 
 /**
  * `tags` — chips plus an entry box.
@@ -24,7 +25,7 @@ function readTags(value: unknown): string[] {
   return raw.map((tag) => tag.trim()).filter(Boolean);
 }
 
-export function TagsControl({ component, value, onChange, onBlur, readOnly }: FormioControlProps) {
+export function TagsControl({ component, path, value, onChange, onBlur, readOnly }: FormioControlProps) {
   const styles = useFormStyles();
   const { colors } = useFormioTheme();
   const [draft, setDraft] = useState('');
@@ -47,6 +48,17 @@ export function TagsControl({ component, value, onChange, onBlur, readOnly }: Fo
     onBlur();
   };
 
+  const keyboard = useFormioKeyboardField(path, {
+    disabled,
+    // The return key adds what was typed and stays for the next tag. Pressed on an empty box it
+    // means "no more tags", and only then does it move on.
+    onSubmit: () => {
+      if (draft.trim() === '') return false;
+      commit();
+      return true;
+    },
+  });
+
   return (
     <View>
       {tags.length > 0 && (
@@ -68,14 +80,16 @@ export function TagsControl({ component, value, onChange, onBlur, readOnly }: Fo
       )}
       {!disabled && (
         <TextInput
+          {...keyboard}
+          // Never blur natively: adding a tag must not drop the keyboard. The chain blurs the box
+          // itself when an empty submit has nowhere to go.
+          submitBehavior="submit"
           style={[styles.input, styles.controlSpacing]}
           value={draft}
           placeholder={field.placeholder ?? 'Add a tag'}
           placeholderTextColor={colors.text.placeholder}
           autoCapitalize="none"
-          returnKeyType="done"
           onChangeText={setDraft}
-          onSubmitEditing={commit}
           onBlur={commit}
         />
       )}

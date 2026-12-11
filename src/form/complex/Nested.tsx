@@ -15,6 +15,7 @@ import type { FormComponent } from '../../engine/types';
 import { ComponentRenderer, NodeList } from '../ComponentRenderer';
 import { useFormioRender } from '../context';
 import { useFormStyles } from '../formStyles';
+import { useFormioKeyboardField } from '../keyboardChain';
 import { Notices } from '../Notice';
 import { GridButton } from './Grids';
 
@@ -99,6 +100,7 @@ export function DataMap({ component, path }: { component: FormComponent; path: s
       {entries.map((key) => (
         <View key={key} style={[styles.row, styles.controlSpacing, styles.mapEntry]}>
           <MapKeyField
+            path={joinPath(path, key)}
             label={config?.keyLabel ?? 'Key'}
             name={key}
             readOnly={!editable}
@@ -132,11 +134,14 @@ export function DataMap({ component, path }: { component: FormComponent; path: s
 }
 
 function MapKeyField({
+  path,
   label,
   name,
   readOnly,
   onRename,
 }: {
+  /** The entry's value path. The key box sorts just ahead of the value it names. */
+  path: string;
   label: string;
   name: string;
   readOnly: boolean;
@@ -145,11 +150,13 @@ function MapKeyField({
   const styles = useFormStyles();
   const [draft, setDraft] = useState<string | null>(null);
   const text = draft ?? name;
+  const keyboard = useFormioKeyboardField(path, { slot: -1, disabled: readOnly });
 
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        {...keyboard}
         style={[styles.input, styles.controlSpacing, readOnly && styles.inputDisabled]}
         value={text}
         editable={!readOnly}

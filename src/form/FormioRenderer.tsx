@@ -13,6 +13,7 @@ import {
   type Ref,
 } from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -42,6 +43,7 @@ import {
   type SectionRegistration,
 } from './context';
 import { useFormStyles } from './formStyles';
+import { createKeyboardChain, FormioKeyboardContext } from './keyboardChain';
 import { FormioLayoutProvider, useResolvedLayout, type FormioLayoutPreference } from './layoutMode';
 
 /**
@@ -223,6 +225,36 @@ function FormioRendererImpl(props: FormioRendererProps, ref: Ref<FormioRendererH
   useEffect(() => () => clearTimeout(revealTimer.current), []);
 
   /**
+   * The keyboard's Next / Done chain — see `keyboardChain.ts`.
+   *
+   * Created once and fed through a ref, so the chain always orders against the form as it is
+   * now without being rebuilt, and without handing every input a new context to re-render for.
+   */
+  const latestForm = useRef(form);
+  latestForm.current = form;
+  const scrollToRegistrationRef = useRef(scrollToRegistration);
+  scrollToRegistrationRef.current = scrollToRegistration;
+  const [keyboardChain] = useState(() =>
+    createKeyboardChain(
+      () => {
+        const paths: string[] = [];
+        const current = latestForm.current;
+        forEachInstance(current.form.components, current.data, ({ path }) => {
+          if (path) paths.push(path);
+        });
+        return paths;
+      },
+      (path) => {
+        // Android scrolls a newly focused input into view by itself. iOS does not, and Next can
+        // hand the focus to a field that is still underneath the keyboard.
+        if (Platform.OS !== 'ios') return;
+        const registration = fields.current.get(path);
+        if (registration) scrollToRegistrationRef.current(registration);
+      }
+    )
+  );
+
+  /**
    * The errored path highest on the screen.
    *
    * Document order comes from walking the form against its data rather than from the
@@ -317,7 +349,9 @@ function FormioRendererImpl(props: FormioRendererProps, ref: Ref<FormioRendererH
   const body = (
     <FormioContainerWidthContext.Provider value={widthStore}>
       <FormioResolvedThemeProvider theme={activeTheme}>
-        <FormioLayoutProvider value={layout}>{content}</FormioLayoutProvider>
+        <FormioKeyboardContext.Provider value={keyboardChain}>
+          <FormioLayoutProvider value={layout}>{content}</FormioLayoutProvider>
+        </FormioKeyboardContext.Provider>
       </FormioResolvedThemeProvider>
     </FormioContainerWidthContext.Provider>
   );
